@@ -1,16 +1,16 @@
 use anyhow::{Result, bail};
 use chrono::{DateTime, Duration, FixedOffset, NaiveDateTime, TimeZone, Utc};
 
-/// Sumber tanggal hasil resolusi.
+/// The source of the resolved date.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DateSource {
-    /// Diambil dari EXIF `DateTimeOriginal` (foto).
+    /// Taken from EXIF `DateTimeOriginal` (photos).
     Exif,
-    /// Diambil dari JSON sidecar `photoTakenTime`/`creationTime`.
+    /// Taken from the JSON sidecar `photoTakenTime`/`creationTime`.
     Json,
-    /// Diambil dari nama file (mis. `P_20161231_225808`).
+    /// Taken from the file name (e.g. `P_20161231_225808`).
     Filename,
-    /// Tidak ada sumber yang bisa dipakai.
+    /// No usable source.
     Unresolved,
 }
 
@@ -25,27 +25,28 @@ impl DateSource {
     }
 }
 
-/// Hasil resolusi tanggal untuk satu file.
+/// The date resolution result for a single file.
 #[derive(Debug, Clone)]
 pub struct Resolved {
     pub source: DateSource,
-    /// Instan absolut UTC (best effort).
+    /// Absolute UTC instant (best effort).
     pub instant_utc: Option<DateTime<Utc>>,
-    /// Waktu dinding lokal (naive).
+    /// Local wall-clock time (naive).
     pub local: Option<NaiveDateTime>,
-    /// Offset yang dipakai untuk menafsirkan/menampilkan waktu lokal.
+    /// Offset used to interpret/display the local time.
     pub offset: FixedOffset,
 }
 
-/// Menentukan tanggal asli dengan prioritas EXIF -> JSON -> nama file.
+/// Determines the original date with priority EXIF -> JSON -> file name.
 ///
-/// * `exif_dt` - waktu lokal dari EXIF DateTimeOriginal (foto).
-/// * `filename_dt` - waktu lokal hasil parsing nama file.
-/// * `json_instant` - instan UTC dari JSON sidecar.
-/// * `default_offset` - offset cadangan bila tidak bisa diinfer.
+/// * `exif_dt` - local time from EXIF DateTimeOriginal (photos).
+/// * `filename_dt` - local time parsed from the file name.
+/// * `json_instant` - UTC instant from the JSON sidecar.
+/// * `default_offset` - fallback offset when it cannot be inferred.
 ///
-/// Offset diinfer dari selisih `filename_dt` (lokal) vs `json_instant` (UTC)
-/// bila keduanya tersedia, sehingga perbedaan representasi zona tidak merusak hasil.
+/// The offset is inferred from the difference between `filename_dt` (local) and
+/// `json_instant` (UTC) when both are available, so different timezone representations
+/// do not corrupt the result.
 pub fn resolve(
     exif_dt: Option<NaiveDateTime>,
     filename_dt: Option<NaiveDateTime>,
@@ -93,8 +94,8 @@ pub fn resolve(
     }
 }
 
-/// Menghitung offset dari selisih waktu lokal (nama file) dan instan UTC (JSON),
-/// dibulatkan ke menit terdekat.
+/// Computes the offset from the difference between local time (file name) and the
+/// UTC instant (JSON), rounded to the nearest minute.
 fn infer_offset(filename_local: NaiveDateTime, json_utc: DateTime<Utc>) -> FixedOffset {
     let secs = (filename_local - json_utc.naive_utc()).num_seconds();
     let rounded = ((secs as f64) / 60.0).round() as i64 * 60;
@@ -107,12 +108,12 @@ fn local_to_utc(local: NaiveDateTime, offset: FixedOffset) -> Option<DateTime<Ut
     Some(Utc.from_utc_datetime(&naive_utc))
 }
 
-/// Format nilai untuk tag EXIF: `YYYY:MM:DD HH:MM:SS`.
+/// Formats the value for the EXIF tag: `YYYY:MM:DD HH:MM:SS`.
 pub fn fmt_exif_datetime(dt: NaiveDateTime) -> String {
     dt.format("%Y:%m:%d %H:%M:%S").to_string()
 }
 
-/// Format offset sebagai `+HH:MM`.
+/// Formats the offset as `+HH:MM`.
 pub fn fmt_offset(off: FixedOffset) -> String {
     let secs = off.local_minus_utc();
     let sign = if secs < 0 { '-' } else { '+' };
@@ -120,7 +121,7 @@ pub fn fmt_offset(off: FixedOffset) -> String {
     format!("{}{:02}:{:02}", sign, a / 3600, (a % 3600) / 60)
 }
 
-/// Parse offset seperti `+07:00`, `-0530`, `07:00`, atau `Z`.
+/// Parses an offset such as `+07:00`, `-0530`, `07:00`, or `Z`.
 pub fn parse_offset(s: &str) -> Result<FixedOffset> {
     let s = s.trim();
     if s.eq_ignore_ascii_case("z") || s.eq_ignore_ascii_case("utc") {
@@ -137,16 +138,16 @@ pub fn parse_offset(s: &str) -> Result<FixedOffset> {
     } else if rest.len() == 2 {
         (rest, "0")
     } else {
-        bail!("format offset tidak valid: {s}");
+        bail!("invalid offset format: {s}");
     };
     let hours: i32 = h
         .parse()
-        .map_err(|_| anyhow::anyhow!("jam offset tidak valid: {h}"))?;
+        .map_err(|_| anyhow::anyhow!("invalid offset hour: {h}"))?;
     let mins: i32 = m
         .parse()
-        .map_err(|_| anyhow::anyhow!("menit offset tidak valid: {m}"))?;
+        .map_err(|_| anyhow::anyhow!("invalid offset minute: {m}"))?;
     if !(0..=23).contains(&hours) || !(0..=59).contains(&mins) {
-        bail!("offset di luar rentang: {s}");
+        bail!("offset out of range: {s}");
     }
     Ok(FixedOffset::east_opt(sign * (hours * 3600 + mins * 60)).unwrap())
 }
@@ -189,13 +190,13 @@ mod tests {
 
     #[test]
     fn infers_offset_from_filename_and_json() {
-        // Nama file: 2016-12-31 22:58:08 (lokal), JSON: 1483199887 = 2016-12-31 15:58:07 UTC
+        // File name: 2016-12-31 22:58:08 (local), JSON: 1483199887 = 2016-12-31 15:58:07 UTC
         let f = ndt(2016, 12, 31, 22, 58, 8);
         let j = DateTime::from_timestamp(1483199887, 0).unwrap();
         let r = resolve(None, Some(f), Some(j), FixedOffset::east_opt(0).unwrap());
         assert_eq!(r.offset.local_minus_utc(), 7 * 3600);
         assert_eq!(r.source, DateSource::Json);
-        // Waktu lokal hasil konversi = nama file (kurang lebih, dibulatkan ke detik JSON)
+        // Converted local time = file name (approximately, rounded to the JSON second)
         let local = r.local.unwrap();
         assert_eq!(local.date(), NaiveDate::from_ymd_opt(2016, 12, 31).unwrap());
         assert_eq!(r.instant_utc.unwrap(), j);

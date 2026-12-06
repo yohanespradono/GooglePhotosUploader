@@ -1,169 +1,169 @@
 use clap::{Args, Parser, Subcommand};
 use std::path::PathBuf;
 
-/// Perbaiki metadata tanggal/GPS foto & video, lalu upload ke Google Photos.
+/// Fix the date/GPS metadata of photos & videos, then upload them to Google Photos.
 #[derive(Parser, Debug)]
 #[command(name = "gpmfix", version, about, long_about = None)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Command>,
 
-    /// Argumen `fix` (dipakai bila tidak ada subcommand, agar `gpmfix DIR` tetap jalan).
+    /// `fix` arguments (used when no subcommand is given, so `gpmfix DIR` still works).
     #[command(flatten)]
     pub fix: FixArgs,
 }
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
-    /// Perbaiki Original DateTime & GPS pada foto/video (default).
+    /// Fix the original DateTime & GPS of photos/videos (default).
     Fix(FixArgs),
-    /// Upload foto/video ke Google Photos.
+    /// Upload photos/videos to Google Photos.
     Upload(UploadArgs),
-    /// Kelola autentikasi OAuth ke Google Photos.
+    /// Manage OAuth authentication for Google Photos.
     Auth(AuthArgs),
 }
 
-/// Argumen untuk subcommand `fix`.
+/// Arguments for the `fix` subcommand.
 #[derive(Args, Debug, Clone)]
 pub struct FixArgs {
-    /// Folder target yang dipindai.
+    /// Target folder to scan.
     #[arg(default_value = ".")]
     pub dir: PathBuf,
 
-    /// Telusuri subfolder secara rekursif.
+    /// Recurse into subfolders.
     #[arg(short, long)]
     pub recursive: bool,
 
-    /// Benar-benar menulis ke file (default: dry-run / hanya melaporkan).
+    /// Actually write to files (default: dry-run / report only).
     #[arg(long)]
     pub apply: bool,
 
-    /// Folder backup. Default: <DIR>/_gpmfix_backup_<timestamp>.
+    /// Backup folder. Default: <DIR>/_gpmfix_backup_<timestamp>.
     #[arg(long, value_name = "PATH")]
     pub backup_dir: Option<PathBuf>,
 
-    /// Matikan backup otomatis sebelum menulis (berisiko).
+    /// Disable the automatic backup before writing (risky).
     #[arg(long)]
     pub no_backup: bool,
 
-    /// Offset zona waktu untuk menafsirkan nama file, mis. +07:00.
-    /// Default: offset zona waktu sistem.
+    /// Timezone offset used to interpret file names, e.g. +07:00.
+    /// Default: the system timezone offset.
     #[arg(long, value_name = "+HH:MM")]
     pub tz_offset: Option<String>,
 
-    /// Tulis ulang DateTimeOriginal walau sudah ada.
+    /// Rewrite DateTimeOriginal even if it already exists.
     #[arg(long)]
     pub overwrite_datetime: bool,
 
-    /// Timpa GPS yang sudah ada di file.
+    /// Overwrite existing GPS tags.
     #[arg(long)]
     pub overwrite_gps: bool,
 
-    /// Override daftar ekstensi gambar (dipisah koma), mis. "jpg,png".
+    /// Override the image extension list (comma-separated), e.g. "jpg,png".
     #[arg(long, value_name = "csv")]
     pub ext_images: Option<String>,
 
-    /// Override daftar ekstensi video (dipisah koma), mis. "mp4,mov".
+    /// Override the video extension list (comma-separated), e.g. "mp4,mov".
     #[arg(long, value_name = "csv")]
     pub ext_videos: Option<String>,
 
-    /// Tulis ringkasan hasil (JSON) ke file.
+    /// Write a summary of the results (JSON) to a file.
     #[arg(long, value_name = "FILE")]
     pub report: Option<PathBuf>,
 
-    /// Tingkat verbosity (bisa diulang: -v, -vv).
+    /// Verbosity level (repeatable: -v, -vv).
     #[arg(short, long, action = clap::ArgAction::Count)]
     pub verbose: u8,
 
-    /// Sembunyikan tabel per-file, hanya tampilkan ringkasan.
+    /// Hide the per-file table, show only the summary.
     #[arg(short, long)]
     pub quiet: bool,
 }
 
-/// Opsi kredensial/token OAuth, dipakai bersama oleh `upload` dan `auth`.
+/// OAuth credential/token options, shared by `upload` and `auth`.
 #[derive(Args, Debug, Clone, Default)]
 pub struct AuthOpts {
-    /// File config JSON berisi client_id & client_secret.
+    /// JSON config file containing client_id & client_secret.
     #[arg(long, value_name = "FILE")]
     pub config: Option<PathBuf>,
 
-    /// File token OAuth (default ~/.config/gpmfix/token.json).
+    /// OAuth token file (default ~/.config/gpmfix/token.json).
     #[arg(long, value_name = "FILE")]
     pub token: Option<PathBuf>,
 
-    /// OAuth client ID (override config/env).
+    /// OAuth client ID (overrides config/env).
     #[arg(long)]
     pub client_id: Option<String>,
 
-    /// OAuth client secret (override config/env).
+    /// OAuth client secret (overrides config/env).
     #[arg(long)]
     pub client_secret: Option<String>,
 }
 
-/// Argumen untuk subcommand `upload`.
+/// Arguments for the `upload` subcommand.
 #[derive(Args, Debug)]
 pub struct UploadArgs {
-    /// Folder target yang dipindai.
+    /// Target folder to scan.
     #[arg(default_value = ".")]
     pub dir: PathBuf,
 
-    /// Telusuri subfolder secara rekursif.
+    /// Recurse into subfolders.
     #[arg(short, long)]
     pub recursive: bool,
 
-    /// Benar-benar mengunggah (default: dry-run / hanya melaporkan).
+    /// Actually upload (default: dry-run / report only).
     #[arg(long)]
     pub apply: bool,
 
-    /// Nama album tujuan; dicari (album buatan app) atau dibuat bila belum ada.
+    /// Target album name; looked up (app-created album) or created if missing.
     #[arg(long, value_name = "NAME")]
     pub album: Option<String>,
 
-    /// Jumlah upload byte paralel.
+    /// Number of parallel byte uploads.
     #[arg(long, default_value_t = 4)]
     pub concurrency: usize,
 
-    /// Ambang ukuran (MB) untuk memakai resumable upload.
+    /// Size threshold (MB) for using resumable upload.
     #[arg(long, default_value_t = 50)]
     pub resumable_threshold: u64,
 
-    /// Abaikan state (unggah ulang walau sudah tercatat).
+    /// Ignore the state file (re-upload even if already recorded).
     #[arg(long)]
     pub force: bool,
 
-    /// File state upload. Default: <DIR>/.gpmfix-upload-state.json.
+    /// Upload state file. Default: <DIR>/.gpmfix-upload-state.json.
     #[arg(long, value_name = "FILE")]
     pub state: Option<PathBuf>,
 
-    /// Override daftar ekstensi gambar (dipisah koma), mis. "jpg,png".
+    /// Override the image extension list (comma-separated), e.g. "jpg,png".
     #[arg(long, value_name = "csv")]
     pub ext_images: Option<String>,
 
-    /// Override daftar ekstensi video (dipisah koma), mis. "mp4,mov".
+    /// Override the video extension list (comma-separated), e.g. "mp4,mov".
     #[arg(long, value_name = "csv")]
     pub ext_videos: Option<String>,
 
-    /// Jumlah maksimum percobaan ulang untuk error yang bisa di-retry.
+    /// Maximum number of retries for retryable errors.
     #[arg(long, default_value_t = 5)]
     pub max_retries: u32,
 
-    /// Tulis ringkasan hasil (JSON) ke file.
+    /// Write a summary of the results (JSON) to a file.
     #[arg(long, value_name = "FILE")]
     pub report: Option<PathBuf>,
 
     #[command(flatten)]
     pub auth: AuthOpts,
 
-    /// Tingkat verbosity (bisa diulang: -v, -vv).
+    /// Verbosity level (repeatable: -v, -vv).
     #[arg(short, long, action = clap::ArgAction::Count)]
     pub verbose: u8,
 
-    /// Sembunyikan tabel per-file, hanya tampilkan ringkasan.
+    /// Hide the per-file table, show only the summary.
     #[arg(short, long)]
     pub quiet: bool,
 }
 
-/// Argumen untuk subcommand `auth`.
+/// Arguments for the `auth` subcommand.
 #[derive(Args, Debug)]
 pub struct AuthArgs {
     #[command(subcommand)]
@@ -172,21 +172,21 @@ pub struct AuthArgs {
     #[command(flatten)]
     pub auth: AuthOpts,
 
-    /// Tingkat verbosity.
+    /// Verbosity level.
     #[arg(short, long, action = clap::ArgAction::Count)]
     pub verbose: u8,
 }
 
 #[derive(Subcommand, Debug)]
 pub enum AuthCommand {
-    /// Login via browser (loopback OAuth).
+    /// Log in via the browser (loopback OAuth).
     Login {
-        /// Paksa consent ulang (dapat refresh token baru).
+        /// Force a new consent (gets a fresh refresh token).
         #[arg(long)]
         force: bool,
     },
-    /// Tampilkan status token.
+    /// Show token status.
     Status,
-    /// Hapus token lokal.
+    /// Delete the local token.
     Logout,
 }

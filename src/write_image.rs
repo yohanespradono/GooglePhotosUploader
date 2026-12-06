@@ -4,10 +4,10 @@ use chrono::{FixedOffset, NaiveDateTime};
 use std::path::Path;
 use std::process::Command;
 
-/// Menulis metadata foto via exiftool (in-place, `-overwrite_original`).
+/// Writes photo metadata via exiftool (in-place, `-overwrite_original`).
 ///
-/// `set_datetime` diisi nilai waktu lokal; `offset` ditulis sebagai
-/// `OffsetTimeOriginal`. GPS ditulis sebagai desimal bertanda (ref otomatis).
+/// `set_datetime` holds the local time value; `offset` is written as
+/// `OffsetTimeOriginal`. GPS is written as absolute values with explicit N/S/E/W refs.
 pub fn write(
     path: &Path,
     set_datetime: Option<NaiveDateTime>,
@@ -40,10 +40,10 @@ pub fn write(
 
     let out = cmd
         .output()
-        .map_err(|e| anyhow::anyhow!("gagal menjalankan exiftool: {e}"))?;
+        .map_err(|e| anyhow::anyhow!("failed to run exiftool: {e}"))?;
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr);
-        bail!("exiftool gagal pada {}: {}", path.display(), stderr.trim());
+        bail!("exiftool failed on {}: {}", path.display(), stderr.trim());
     }
     Ok(())
 }

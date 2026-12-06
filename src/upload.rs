@@ -33,11 +33,11 @@ pub struct PlanItem {
     pub hash: String,
     pub description: Option<String>,
     pub is_video: bool,
-    /// Alasan file dilewati (None = akan diupload).
+    /// Reason the file is skipped (None = will be uploaded).
     pub skip: Option<String>,
 }
 
-/// Membangun rencana upload: hash, dedup state, validasi batas ukuran, deskripsi.
+/// Builds the upload plan: hash, state dedup, size-limit validation, description.
 pub fn build_plan(
     files: &[MediaFile],
     root: &Path,
@@ -49,14 +49,14 @@ pub fn build_plan(
     let mut out = Vec::with_capacity(files.len());
     for file in files {
         let metadata = std::fs::metadata(&file.path)
-            .with_context(|| format!("gagal membaca metadata {}", file.path.display()))?;
+            .with_context(|| format!("failed to read metadata {}", file.path.display()))?;
         let size = metadata.len();
         let rel = crate::tools::relative_to(root, &file.path)
             .to_string_lossy()
             .to_string();
         let mime_type = mime::guess(&file.path);
         let hash = hash_file(&file.path)
-            .with_context(|| format!("gagal menghitung hash {}", file.path.display()))?;
+            .with_context(|| format!("failed to hash {}", file.path.display()))?;
         let is_video = file.kind == Kind::Video;
 
         let limit = if is_video {
@@ -65,9 +65,9 @@ pub fn build_plan(
             MAX_PHOTO_BYTES
         };
         let skip = if size > limit {
-            Some(format!("melebihi batas API ({limit} byte)"))
+            Some(format!("exceeds the API limit ({limit} bytes)"))
         } else if !force && state.contains(&hash) {
-            Some("sudah diupload (state)".to_string())
+            Some("already uploaded (state)".to_string())
         } else {
             None
         };
@@ -94,7 +94,7 @@ pub fn build_plan(
     Ok(out)
 }
 
-/// Menjalankan upload sebenarnya (paralel byte upload, batchCreate serial).
+/// Runs the actual upload (parallel byte uploads, serial batchCreate).
 pub fn execute(
     api: &dyn PhotosApi,
     plan: &[PlanItem],
@@ -131,18 +131,18 @@ pub fn execute(
     let mut media_ids: Vec<Option<String>> = vec![None; plan.len()];
     let mut errors: Vec<Option<String>> = vec![None; plan.len()];
 
-    // Kumpulkan token yang berhasil, beserta index-nya (urutan sesuai plan).
+    // Collect successful tokens with their index (in plan order).
     let mut ready: Vec<(usize, String)> = Vec::new();
     for &i in &pending {
         match &uploads[i] {
             Some(Ok(token)) => ready.push((i, token.clone())),
             Some(Err(e)) => errors[i] = Some(e.to_string()),
-            None => errors[i] = Some("upload tidak dijalankan".to_string()),
+            None => errors[i] = Some("upload was not run".to_string()),
         }
     }
 
     let batch_count = ready.len().div_ceil(BATCH_LIMIT).max(1);
-    let batch_progress = Progress::new("Buat item", batch_count, show_progress);
+    let batch_progress = Progress::new("Create items", batch_count, show_progress);
 
     for chunk in ready.chunks(BATCH_LIMIT) {
         let items: Vec<NewItem> = chunk
@@ -173,7 +173,7 @@ pub fn execute(
                             );
                         }
                         Some(r) => errors[*i] = Some(r.message.clone()),
-                        None => errors[*i] = Some("hasil batch tidak lengkap".to_string()),
+                        None => errors[*i] = Some("incomplete batch result".to_string()),
                     }
                 }
                 upload_state::save(state_path, &state)?;
@@ -184,7 +184,7 @@ pub fn execute(
                 }
             }
         }
-        batch_progress.inc(&format!("{} item", chunk.len()));
+        batch_progress.inc(&format!("{} items", chunk.len()));
     }
     batch_progress.finish();
 
@@ -421,12 +421,12 @@ mod tests {
         assert!(entries.iter().all(|e| e.action == "uploaded"));
         assert_eq!(api.uploads.lock().unwrap().len(), 2);
 
-        // Run kedua: harus ter-skip oleh state.
+        // Second run: should be skipped due to state.
         let state2 = upload_state::load(&state_path).unwrap();
         let plan2 = build_plan(&files, &dir, &state2, false, false).unwrap();
         assert!(plan2.iter().all(|p| p.skip.is_some()));
 
-        // --force mengabaikan state.
+        // --force ignores the state.
         let plan3 = build_plan(&files, &dir, &state2, true, false).unwrap();
         assert!(plan3.iter().all(|p| p.skip.is_none()));
 

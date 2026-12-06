@@ -1,7 +1,7 @@
 use crate::photos_client::ApiError;
 use std::time::Duration;
 
-/// Kebijakan retry dengan backoff eksponensial.
+/// Retry policy with exponential backoff.
 #[derive(Debug, Clone, Copy)]
 pub struct RetryPolicy {
     pub max_retries: u32,
@@ -12,8 +12,8 @@ impl RetryPolicy {
         Self { max_retries }
     }
 
-    /// Menghitung delay untuk percobaan ke-`attempt` (mulai 0).
-    /// Error 429 memakai delay minimum 30 detik (sesuai panduan Google).
+    /// Computes the delay for attempt number `attempt` (starting at 0).
+    /// A 429 error uses a minimum delay of 30 seconds (per Google's guidance).
     pub fn delay(&self, attempt: u32, status: Option<u16>) -> Duration {
         let exp = 1u64 << attempt.min(7);
         let base_ms = 1_000u64.saturating_mul(exp);
@@ -26,7 +26,7 @@ impl RetryPolicy {
     }
 }
 
-/// Menjalankan `f` dengan retry untuk error yang bersifat sementara.
+/// Runs `f` with retries for transient errors.
 pub fn with_retry<T>(
     policy: &RetryPolicy,
     mut f: impl FnMut() -> Result<T, ApiError>,
@@ -41,7 +41,7 @@ pub fn with_retry<T>(
                 }
                 let delay = policy.delay(attempt, e.status());
                 eprintln!(
-                    "warning: {e}; mencoba ulang dalam {} detik ({}/{})",
+                    "warning: {e}; retrying in {} seconds ({}/{})",
                     delay.as_secs(),
                     attempt + 1,
                     policy.max_retries

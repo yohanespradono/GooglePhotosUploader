@@ -2,10 +2,10 @@ use std::io::{IsTerminal, Write};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Progress indicator sederhana ke stderr (aman untuk dipakai dari banyak thread).
+/// A simple progress indicator on stderr (safe to use from many threads).
 ///
-/// Di terminal (TTY) menampilkan satu baris yang diperbarui di tempat (`\r`);
-/// jika output dialihkan (bukan TTY), mencetak baris berkala agar tidak spam.
+/// On a terminal (TTY) it shows a single line updated in place (`\r`);
+/// when the output is redirected (not a TTY), it prints periodic lines to avoid spam.
 pub struct Progress {
     label: String,
     total: usize,
@@ -27,7 +27,7 @@ impl Progress {
         }
     }
 
-    /// Menandai satu item selesai dan memperbarui tampilan.
+    /// Marks one item as done and refreshes the display.
     pub fn inc(&self, current: &str) {
         if !self.enabled {
             return;
@@ -44,7 +44,7 @@ impl Progress {
         }
     }
 
-    /// Menutup baris progress.
+    /// Closes the progress line.
     pub fn finish(&self) {
         if !self.enabled {
             return;
@@ -53,13 +53,9 @@ impl Progress {
         let done = self.done.load(Ordering::SeqCst);
         let mut err = std::io::stderr();
         if self.tty {
-            let _ = write!(
-                err,
-                "\r\x1b[K{} {}/{} selesai\n",
-                self.label, done, self.total
-            );
+            let _ = write!(err, "\r\x1b[K{} {}/{} done\n", self.label, done, self.total);
         } else {
-            let _ = writeln!(err, "{} selesai: {}/{}", self.label, done, self.total);
+            let _ = writeln!(err, "{} done: {}/{}", self.label, done, self.total);
         }
         let _ = err.flush();
     }

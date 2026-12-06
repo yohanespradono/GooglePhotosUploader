@@ -42,7 +42,7 @@ pub fn load(path: &Path) -> Result<State> {
         return Ok(State::default());
     }
     let text = std::fs::read_to_string(path)
-        .with_context(|| format!("gagal membaca state upload {}", path.display()))?;
+        .with_context(|| format!("failed to read upload state {}", path.display()))?;
     Ok(serde_json::from_str(&text).unwrap_or_default())
 }
 
@@ -52,8 +52,8 @@ pub fn save(path: &Path, state: &State) -> Result<()> {
     }
     let tmp = path.with_extension("tmp");
     let json = serde_json::to_string_pretty(state)?;
-    std::fs::write(&tmp, json).with_context(|| format!("gagal menulis {}", tmp.display()))?;
-    std::fs::rename(&tmp, path).with_context(|| format!("gagal mengganti {}", path.display()))?;
+    std::fs::write(&tmp, json).with_context(|| format!("failed to write {}", tmp.display()))?;
+    std::fs::rename(&tmp, path).with_context(|| format!("failed to replace {}", path.display()))?;
     Ok(())
 }
 

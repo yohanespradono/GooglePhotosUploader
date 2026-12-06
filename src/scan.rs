@@ -51,7 +51,7 @@ pub fn video_extensions(override_csv: &Option<String>) -> HashSet<String> {
     normalize_exts(override_csv, DEFAULT_VIDEOS)
 }
 
-/// Memindai folder untuk file media. Non-rekursif secara default.
+/// Scans a folder for media files. Non-recursive by default.
 pub fn find_media(
     dir: &Path,
     recursive: bool,
@@ -69,7 +69,7 @@ pub fn find_media(
         let entry = match entry {
             Ok(e) => e,
             Err(e) => {
-                eprintln!("warning: gagal membaca entry: {e}");
+                eprintln!("warning: failed to read entry: {e}");
                 continue;
             }
         };

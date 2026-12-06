@@ -94,7 +94,7 @@ fn print_row(cells: &[String], widths: &[usize]) {
 pub fn print_summary(s: &Summary, apply: bool) {
     println!();
     println!(
-        "Ringkasan ({}): total={} changed={} skipped={} unresolved={} errors={}",
+        "Summary ({}): total={} changed={} skipped={} unresolved={} errors={}",
         if apply { "APPLY" } else { "DRY-RUN" },
         s.total,
         s.changed,
@@ -108,7 +108,7 @@ pub fn print_summary(s: &Summary, apply: bool) {
             .iter()
             .map(|(k, v)| format!("{k}={v}"))
             .collect();
-        println!("Sumber tanggal: {}", parts.join(", "));
+        println!("Date sources: {}", parts.join(", "));
     }
 }
 
@@ -182,7 +182,7 @@ pub fn print_upload_table(entries: &[UploadEntry]) {
 pub fn print_upload_summary(s: &UploadSummary, apply: bool) {
     println!();
     println!(
-        "Ringkasan ({}): total={} uploaded={} skipped={} errors={} bytes={}",
+        "Summary ({}): total={} uploaded={} skipped={} errors={} bytes={}",
         if apply { "APPLY" } else { "DRY-RUN" },
         s.total,
         s.uploaded,

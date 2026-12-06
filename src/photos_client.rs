@@ -39,12 +39,12 @@ impl ApiError {
 impl fmt::Display for ApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ApiError::Transport(m) => write!(f, "kesalahan jaringan: {m}"),
+            ApiError::Transport(m) => write!(f, "network error: {m}"),
             ApiError::Status { code, body } => {
                 write!(f, "HTTP {code}: {}", body.trim())
             }
-            ApiError::Auth(m) => write!(f, "autentikasi: {m}"),
-            ApiError::Protocol(m) => write!(f, "protokol: {m}"),
+            ApiError::Auth(m) => write!(f, "authentication: {m}"),
+            ApiError::Protocol(m) => write!(f, "protocol: {m}"),
         }
     }
 }
@@ -69,7 +69,7 @@ pub struct AlbumInfo {
     pub title: String,
 }
 
-/// Abstraksi API Google Photos Library (memudahkan pengujian tanpa jaringan).
+/// Abstraction of the Google Photos Library API (makes testing without a network easy).
 pub trait PhotosApi: Send + Sync {
     fn upload_raw(&self, bytes: &[u8], mime: &str) -> Result<String, ApiError>;
     fn upload_resumable(&self, path: &Path, mime: &str, size: u64) -> Result<String, ApiError>;
@@ -108,7 +108,7 @@ impl UreqPhotosApi {
             .map_err(|e| ApiError::Auth(e.to_string()))
     }
 
-    /// Menjalankan request dengan token, refresh sekali bila 401.
+    /// Runs a request with the token, refreshing once on a 401.
     fn authed<T>(&self, f: impl Fn(&str) -> Result<T, ApiError>) -> Result<T, ApiError> {
         let token = self.bearer()?;
         match f(&token) {
@@ -277,7 +277,7 @@ impl UreqPhotosApi {
             let url = response
                 .header("X-Goog-Upload-URL")
                 .map(|s| s.to_string())
-                .ok_or_else(|| ApiError::Protocol("X-Goog-Upload-URL tidak ada".into()))?;
+                .ok_or_else(|| ApiError::Protocol("X-Goog-Upload-URL is missing".into()))?;
             let granularity = response
                 .header("X-Goog-Upload-Chunk-Granularity")
                 .and_then(|s| s.parse::<u64>().ok())
@@ -297,7 +297,7 @@ impl UreqPhotosApi {
                 .map_err(|e| ApiError::Transport(e.to_string()))?;
             if read == 0 {
                 return Err(ApiError::Protocol(
-                    "file berakhir lebih awal dari yang diharapkan".into(),
+                    "file ended earlier than expected".into(),
                 ));
             }
             let last = offset + read as u64 >= size;
@@ -326,7 +326,7 @@ impl UreqPhotosApi {
                 return Ok(token.trim().to_string());
             }
         }
-        Err(ApiError::Protocol("upload tidak selesai".into()))
+        Err(ApiError::Protocol("upload did not complete".into()))
     }
 }
 

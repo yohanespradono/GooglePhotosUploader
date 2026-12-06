@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-/// Cek apakah sebuah executable tersedia di PATH.
+/// Checks whether an executable is available on PATH.
 pub fn has_cmd(cmd: &str) -> bool {
     let paths = match std::env::var_os("PATH") {
         Some(p) => p,
@@ -19,7 +19,7 @@ fn resolve_in(dir: &Path, cmd: &str) -> bool {
     dir.join(cmd).is_file()
 }
 
-/// Path relatif terhadap root untuk backup, fallback ke nama file.
+/// Path relative to `root` for backups; falls back to the file name.
 pub fn relative_to(root: &Path, file: &Path) -> PathBuf {
     file.strip_prefix(root)
         .map(|p| p.to_path_buf())

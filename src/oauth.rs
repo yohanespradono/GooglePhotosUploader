@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 pub const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 pub const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 
-/// Scope minimum: upload + baca album buatan aplikasi (untuk cari album by judul).
+/// Minimum scope: upload + read app-created albums (to find an album by title).
 pub const SCOPE: &str = "https://www.googleapis.com/auth/photoslibrary.appendonly \
                           https://www.googleapis.com/auth/photoslibrary.readonly.appcreateddata";
 
@@ -119,8 +119,8 @@ impl OAuth {
         let response = ureq::post(TOKEN_URL)
             .set("Content-Type", "application/x-www-form-urlencoded")
             .send_string(&form)
-            .map_err(|e| anyhow!("permintaan token gagal: {e}"))?;
-        let raw: TokenResponse = response.into_json().context("respons token tidak valid")?;
+            .map_err(|e| anyhow!("token request failed: {e}"))?;
+        let raw: TokenResponse = response.into_json().context("invalid token response")?;
         let now = chrono::Utc::now().timestamp();
         Ok(TokenSet {
             access_token: raw.access_token,

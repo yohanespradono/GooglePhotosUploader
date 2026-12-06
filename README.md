@@ -186,9 +186,6 @@ Summary (APPLY): total=2 changed=2 skipped=0 unresolved=0 errors=0
 Date sources: json=2
 ```
 
-<sub>The CLI currently prints its status words in Indonesian; the labels above are
-translated to English for readability.</sub>
-
 ## How the date is determined
 
 For every file, the capture time is resolved by priority:

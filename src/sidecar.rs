@@ -2,22 +2,22 @@ use chrono::{DateTime, Utc};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-/// Data relevan dari sidecar JSON Google Takeout.
+/// Relevant data from a Google Takeout JSON sidecar.
 #[derive(Debug, Clone, Default)]
 pub struct Sidecar {
-    /// Instan UTC dari `photoTakenTime.timestamp` (fallback `creationTime.timestamp`).
+    /// UTC instant from `photoTakenTime.timestamp` (fallback `creationTime.timestamp`).
     pub taken: Option<DateTime<Utc>>,
     pub latitude: Option<f64>,
     pub longitude: Option<f64>,
     pub altitude: Option<f64>,
-    /// Deskripsi yang diberikan pengguna (dipakai saat upload).
+    /// User-provided description (used during upload).
     pub description: Option<String>,
-    /// Path sidecar yang berhasil dibaca (untuk pelaporan).
+    /// Path of the sidecar that was read (for reporting).
     pub source_file: Option<PathBuf>,
 }
 
 impl Sidecar {
-    /// Koordinat (lat, lon, alt) bila valid dan bukan placeholder 0/0.
+    /// Coordinates (lat, lon, alt) if valid and not the 0/0 placeholder.
     pub fn gps(&self) -> Option<(f64, f64, f64)> {
         let lat = self.latitude?;
         let lon = self.longitude?;
@@ -28,11 +28,11 @@ impl Sidecar {
     }
 }
 
-/// Mencari dan membaca sidecar untuk `file`.
+/// Finds and reads the sidecar for `file`.
 ///
-/// Urutan kandidat: `<file>.supplemental-metadata.json`, lalu `<file>.json`.
-/// Juga mencoba varian nama terpotong (46 karakter) yang dipakai Takeout untuk
-/// nama file panjang.
+/// Candidate order: `<file>.supplemental-metadata.json`, then `<file>.json`.
+/// It also tries the truncated-name (46 characters) variant that Takeout uses for
+/// long file names.
 pub fn find_and_parse(file: &Path) -> Option<Sidecar> {
     for cand in candidates(file) {
         if !cand.is_file() {
@@ -68,7 +68,7 @@ fn candidates(file: &Path) -> Vec<PathBuf> {
 
     push(&mut out, name);
 
-    // Varian terpotong: Takeout memotong base name menjadi 46 karakter.
+    // Truncated variant: Takeout truncates the base name to 46 characters.
     if let (Some(stem), Some(ext)) = (
         file.file_stem()
             .and_then(|s| s.to_str())
@@ -118,8 +118,8 @@ mod tests {
       "title": "P_20161231_225808_BF.jpg",
       "description": "",
       "imageViews": "18",
-      "creationTime": { "timestamp": "1514124735", "formatted": "24 Des 2017, 14.12.15 UTC" },
-      "photoTakenTime": { "timestamp": "1483199887", "formatted": "31 Des 2016, 15.58.07 UTC" },
+      "creationTime": { "timestamp": "1514124735", "formatted": "24 Dec 2017, 14.12.15 UTC" },
+      "photoTakenTime": { "timestamp": "1483199887", "formatted": "31 Dec 2016, 15.58.07 UTC" },
       "geoData": { "latitude": 0.0, "longitude": 0.0, "altitude": 0.0 },
       "people": [{ "name": "Yeni Awadipura" }]
     }"#;

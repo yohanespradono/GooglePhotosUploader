@@ -6,18 +6,18 @@ use std::io::BufReader;
 use std::path::Path;
 use std::process::Command;
 
-/// Metadata yang sudah ada di file (untuk memutuskan apakah perlu menulis).
+/// Metadata already present in the file (used to decide whether a write is needed).
 #[derive(Debug, Clone, Default)]
 pub struct Existing {
-    /// Nilai waktu yang terparsing, bila ada.
+    /// The parsed time value, if any.
     pub datetime: Option<NaiveDateTime>,
-    /// Apakah file sudah punya tanggal metadata apa pun.
+    /// Whether the file already has any date metadata.
     pub has_datetime: bool,
-    /// Apakah file sudah punya GPS.
+    /// Whether the file already has GPS.
     pub has_gps: bool,
 }
 
-/// Membaca EXIF dari foto (murni Rust via kamadak-exif).
+/// Reads EXIF from a photo (pure Rust via kamadak-exif).
 pub fn read_image(path: &Path) -> Existing {
     let file = match File::open(path) {
         Ok(f) => f,
@@ -44,7 +44,7 @@ pub fn read_image(path: &Path) -> Existing {
     }
 }
 
-/// Membaca metadata video via exiftool (JSON).
+/// Reads video metadata via exiftool (JSON).
 pub fn read_video(path: &Path) -> Existing {
     let out = match Command::new("exiftool")
         .arg("-j")

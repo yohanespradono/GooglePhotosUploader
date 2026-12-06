@@ -1,7 +1,7 @@
 use std::path::Path;
 
-/// Menentukan MIME type untuk sebuah file, dengan override untuk tipe yang
-/// sering tidak dikenali `mime_guess` (heic, raw, dsb).
+/// Determines the MIME type for a file, with overrides for types that
+/// `mime_guess` often does not recognize (heic, raw, etc.).
 pub fn guess(path: &Path) -> String {
     if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
         let ext = ext.to_ascii_lowercase();

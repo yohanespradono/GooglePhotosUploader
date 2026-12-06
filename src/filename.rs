@@ -2,10 +2,10 @@ use chrono::{NaiveDate, NaiveDateTime};
 use regex::Regex;
 use std::sync::OnceLock;
 
-/// Regex yang mencari pola `YYYYMMDD[_-]HHMMSS` di mana pun dalam nama file.
+/// Regex that finds a `YYYYMMDD[_-]HHMMSS` pattern anywhere in the file name.
 ///
-/// Mendukung prefiks umum Google Takeout/Pixel (`P_`, `IMG_`, `VID_`, `PXL_`,
-/// `MVIMG_`, `Screenshot_`, ...) maupun nama yang hanya berisi angka tanggal.
+/// Supports common Google Takeout/Pixel prefixes (`P_`, `IMG_`, `VID_`, `PXL_`,
+/// `MVIMG_`, `Screenshot_`, ...) as well as names that only contain the digits.
 fn pattern() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
@@ -16,7 +16,7 @@ fn pattern() -> &'static Regex {
     })
 }
 
-/// Mengambil waktu dari nama file, mis. `P_20161231_225808_BF.jpg` -> 2016-12-31 22:58:08.
+/// Extracts the time from a file name, e.g. `P_20161231_225808_BF.jpg` -> 2016-12-31 22:58:08.
 pub fn parse_filename_datetime(name: &str) -> Option<NaiveDateTime> {
     let caps = pattern().captures(name)?;
     let y: i32 = caps.name("y")?.as_str().parse().ok()?;

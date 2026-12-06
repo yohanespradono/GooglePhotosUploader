@@ -12,14 +12,14 @@ pub fn run(args: UploadArgs) -> Result<i32> {
     let dir = args
         .dir
         .canonicalize()
-        .with_context(|| format!("folder tidak ditemukan: {}", args.dir.display()))?;
+        .with_context(|| format!("folder not found: {}", args.dir.display()))?;
 
     let images = scan::image_extensions(&args.ext_images);
     let videos = scan::video_extensions(&args.ext_videos);
     let files = scan::find_media(&dir, args.recursive, &images, &videos);
 
     if files.is_empty() {
-        println!("Tidak ada file foto/video di {}", dir.display());
+        println!("No photo/video files in {}", dir.display());
         return Ok(0);
     }
 
@@ -30,7 +30,7 @@ pub fn run(args: UploadArgs) -> Result<i32> {
     let state = upload_state::load(&state_path)?;
     let show_progress = !args.quiet;
     if show_progress {
-        eprintln!("Memindai & menghitung hash {} file...", files.len());
+        eprintln!("Scanning & hashing {} files...", files.len());
     }
     let plan = upload::build_plan(&files, &dir, &state, args.force, show_progress)?;
 
@@ -91,8 +91,8 @@ pub fn run(args: UploadArgs) -> Result<i32> {
 
     if let Some(report_path) = &args.report {
         std::fs::write(report_path, serde_json::to_string_pretty(&entries)?)
-            .with_context(|| format!("gagal menulis report ke {}", report_path.display()))?;
-        println!("Report JSON ditulis ke {}", report_path.display());
+            .with_context(|| format!("failed to write report to {}", report_path.display()))?;
+        println!("Report JSON written to {}", report_path.display());
     }
 
     Ok(if summary.errors > 0 { 1 } else { 0 })
@@ -102,9 +102,9 @@ fn print_header(args: &UploadArgs, dir: &std::path::Path, state_path: &std::path
     println!(
         "Mode: {}",
         if args.apply {
-            "APPLY (mengunggah)"
+            "APPLY (uploading)"
         } else {
-            "DRY-RUN (laporan saja)"
+            "DRY-RUN (report only)"
         }
     );
     println!("Folder: {}", dir.display());

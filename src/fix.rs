@@ -18,20 +18,20 @@ pub fn run(cli: FixArgs) -> Result<i32> {
     let dir = cli
         .dir
         .canonicalize()
-        .with_context(|| format!("folder tidak ditemukan: {}", cli.dir.display()))?;
+        .with_context(|| format!("folder not found: {}", cli.dir.display()))?;
 
     let images = scan::image_extensions(&cli.ext_images);
     let videos = scan::video_extensions(&cli.ext_videos);
     let files = scan::find_media(&dir, cli.recursive, &images, &videos);
 
     if files.is_empty() {
-        println!("Tidak ada file foto/video di {}", dir.display());
+        println!("No photo/video files in {}", dir.display());
         return Ok(0);
     }
 
     let default_offset = match &cli.tz_offset {
         Some(s) => {
-            datetime::parse_offset(s).with_context(|| format!("--tz-offset tidak valid: {s}"))?
+            datetime::parse_offset(s).with_context(|| format!("--tz-offset is invalid: {s}"))?
         }
         None => Local::now().offset().fix(),
     };
@@ -42,19 +42,19 @@ pub fn run(cli: FixArgs) -> Result<i32> {
     let ffmpeg_ok = tools::has_cmd("ffmpeg");
 
     if has_photos && !exiftool_ok {
-        eprintln!("warning: exiftool tidak ditemukan; metadata foto tidak bisa ditulis.");
+        eprintln!("warning: exiftool not found; photo metadata cannot be written.");
     }
     if has_videos && !exiftool_ok {
-        eprintln!("warning: exiftool tidak ditemukan; metadata video yang ada tidak bisa dibaca.");
+        eprintln!("warning: exiftool not found; existing video metadata cannot be read.");
     }
     if has_videos && !ffmpeg_ok {
-        eprintln!("warning: ffmpeg tidak ditemukan; metadata video tidak bisa ditulis.");
+        eprintln!("warning: ffmpeg not found; video metadata cannot be written.");
     }
     if cli.apply && has_photos && !exiftool_ok {
-        anyhow::bail!("exiftool wajib untuk --apply pada foto, tetapi tidak ada di PATH");
+        anyhow::bail!("exiftool is required for --apply on photos, but it is not on PATH");
     }
     if cli.apply && has_videos && !ffmpeg_ok {
-        anyhow::bail!("ffmpeg wajib untuk --apply pada video, tetapi tidak ada di PATH");
+        anyhow::bail!("ffmpeg is required for --apply on videos, but it is not on PATH");
     }
 
     let backup_root = setup_backup(&cli, &dir)?;
@@ -62,7 +62,7 @@ pub fn run(cli: FixArgs) -> Result<i32> {
     print_header(&cli, &dir, backup_root.as_deref());
 
     let mut entries = Vec::with_capacity(files.len());
-    let progress = Progress::new("Proses", files.len(), !cli.quiet);
+    let progress = Progress::new("Process", files.len(), !cli.quiet);
 
     for media in &files {
         let mut messages: Vec<String> = Vec::new();
@@ -101,8 +101,8 @@ pub fn run(cli: FixArgs) -> Result<i32> {
             .unwrap_or_default();
         let filename_dt = filename::parse_filename_datetime(fname);
 
-        // Prioritas EXIF -> JSON -> nama file. Untuk video, container time tidak
-        // dipakai sebagai sumber resolusi (hanya untuk deteksi skip).
+        // Priority EXIF -> JSON -> file name. For videos, the container time is not
+        // used as a resolution source (only for skip detection).
         let exif_dt = match media.kind {
             Kind::Photo => existing.datetime,
             Kind::Video => None,
@@ -128,7 +128,7 @@ pub fn run(cli: FixArgs) -> Result<i32> {
         if will_write && cli.apply {
             if let Err(e) = maybe_backup(backup_root.as_deref(), &dir, &media.path) {
                 action = "error".to_string();
-                messages.push(format!("backup gagal: {e}"));
+                messages.push(format!("backup failed: {e}"));
             }
 
             if action != "error" {
@@ -190,8 +190,8 @@ pub fn run(cli: FixArgs) -> Result<i32> {
     if let Some(report_path) = &cli.report {
         let json = serde_json::to_string_pretty(&entries)?;
         fs::write(report_path, json)
-            .with_context(|| format!("gagal menulis report ke {}", report_path.display()))?;
-        println!("Report JSON ditulis ke {}", report_path.display());
+            .with_context(|| format!("failed to write report to {}", report_path.display()))?;
+        println!("Report JSON written to {}", report_path.display());
     }
 
     Ok(if summary.errors > 0 { 1 } else { 0 })
@@ -208,7 +208,7 @@ fn setup_backup(cli: &FixArgs, dir: &Path) -> Result<Option<PathBuf>> {
         ))
     });
     fs::create_dir_all(&root)
-        .with_context(|| format!("gagal membuat folder backup: {}", root.display()))?;
+        .with_context(|| format!("failed to create backup folder: {}", root.display()))?;
     Ok(Some(root))
 }
 
@@ -226,7 +226,7 @@ fn backup_file(root: &Path, backup_root: &Path, file: &Path) -> Result<()> {
         fs::create_dir_all(parent)?;
     }
     fs::copy(file, &dest)
-        .with_context(|| format!("gagal menyalin {} ke {}", file.display(), dest.display()))?;
+        .with_context(|| format!("failed to copy {} to {}", file.display(), dest.display()))?;
     Ok(())
 }
 
@@ -238,9 +238,9 @@ fn print_header(cli: &FixArgs, dir: &Path, backup_root: Option<&Path>) {
     println!(
         "Mode: {}",
         if cli.apply {
-            "APPLY (menulis file)"
+            "APPLY (writing files)"
         } else {
-            "DRY-RUN (laporan saja)"
+            "DRY-RUN (report only)"
         }
     );
     println!("Folder: {}", dir.display());

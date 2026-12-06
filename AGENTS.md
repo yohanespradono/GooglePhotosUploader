@@ -17,7 +17,7 @@ Three subcommands:
 - `upload` — upload fixed files to the Google Photos Library API, with de-duplication.
 - `auth` — manage Google OAuth 2.0 credentials.
 
-Note: CLI help text and most code comments are in **Indonesian**; README is in English.
+Note: all user-facing text (CLI help and output) and code comments are in **English**.
 
 ## Commands (run these; keep them green)
 

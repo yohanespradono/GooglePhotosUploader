@@ -12,7 +12,7 @@ pub struct Paths {
     pub token: PathBuf,
 }
 
-/// Direktori config default: `$XDG_CONFIG_HOME/gpmfix` atau `~/.config/gpmfix`.
+/// Default config directory: `$XDG_CONFIG_HOME/gpmfix` or `~/.config/gpmfix`.
 pub fn config_dir() -> PathBuf {
     if let Some(x) = std::env::var_os("XDG_CONFIG_HOME")
         && !x.is_empty()
@@ -46,7 +46,7 @@ struct ConfigFile {
     client_secret: String,
 }
 
-/// Menentukan kredensial OAuth dari flag → env → file config.
+/// Resolves OAuth credentials from flag → env → config file.
 pub fn resolve_credentials(opts: &AuthOpts, paths: &Paths) -> Result<OAuth> {
     let file = read_config(paths).ok();
     let client_id = opts
@@ -56,7 +56,7 @@ pub fn resolve_credentials(opts: &AuthOpts, paths: &Paths) -> Result<OAuth> {
         .or_else(|| file.as_ref().map(|c| c.client_id.clone()))
         .ok_or_else(|| {
             anyhow!(
-                "client_id tidak ditemukan. Set GPMFIX_CLIENT_ID, isi {}, atau pakai --client-id.",
+                "client_id not found. Set GPMFIX_CLIENT_ID, fill {}, or use --client-id.",
                 paths.config.display()
             )
         })?;
@@ -67,7 +67,7 @@ pub fn resolve_credentials(opts: &AuthOpts, paths: &Paths) -> Result<OAuth> {
         .or_else(|| file.as_ref().map(|c| c.client_secret.clone()))
         .ok_or_else(|| {
             anyhow!(
-                "client_secret tidak ditemukan. Set GPMFIX_CLIENT_SECRET, isi {}, atau pakai --client-secret.",
+                "client_secret not found. Set GPMFIX_CLIENT_SECRET, fill {}, or use --client-secret.",
                 paths.config.display()
             )
         })?;
@@ -76,7 +76,7 @@ pub fn resolve_credentials(opts: &AuthOpts, paths: &Paths) -> Result<OAuth> {
 
 fn read_config(paths: &Paths) -> Result<ConfigFile> {
     let text = std::fs::read_to_string(&paths.config)
-        .with_context(|| format!("gagal membaca config {}", paths.config.display()))?;
+        .with_context(|| format!("failed to read config {}", paths.config.display()))?;
     Ok(serde_json::from_str(&text)?)
 }
 
@@ -85,7 +85,7 @@ pub fn load_token(path: &Path) -> Result<Option<TokenSet>> {
         return Ok(None);
     }
     let text = std::fs::read_to_string(path)
-        .with_context(|| format!("gagal membaca token {}", path.display()))?;
+        .with_context(|| format!("failed to read token {}", path.display()))?;
     Ok(Some(serde_json::from_str(&text)?))
 }
 
@@ -126,7 +126,7 @@ fn write_secret(path: &Path, data: &[u8]) -> Result<()> {
     Ok(())
 }
 
-/// Penyimpan token dengan refresh otomatis.
+/// Token store with automatic refresh.
 pub struct AuthManager {
     oauth: OAuth,
     token_path: PathBuf,
@@ -143,13 +143,13 @@ impl AuthManager {
         })
     }
 
-    /// Mengembalikan access token yang valid, refresh bila hampir kedaluwarsa.
+    /// Returns a valid access token, refreshing if it is about to expire.
     pub fn access_token(&self) -> Result<String> {
         let mut guard = self.token.lock().unwrap();
         let (access, refresh, expires_at) = {
             let t = guard
                 .as_ref()
-                .ok_or_else(|| anyhow!("belum login. Jalankan `gpmfix auth login`."))?;
+                .ok_or_else(|| anyhow!("not logged in. Run `gpmfix auth login`."))?;
             (
                 t.access_token.clone(),
                 t.refresh_token.clone(),
@@ -160,20 +160,20 @@ impl AuthManager {
         if now < expires_at - 60 {
             return Ok(access);
         }
-        let refresh = refresh
-            .ok_or_else(|| anyhow!("refresh token tidak ada; jalankan `gpmfix auth login`."))?;
+        let refresh =
+            refresh.ok_or_else(|| anyhow!("no refresh token; run `gpmfix auth login`."))?;
         let merged = self.refresh_and_store(&refresh)?;
         *guard = Some(merged.clone());
         Ok(merged.access_token)
     }
 
-    /// Memaksa refresh (mis. setelah 401).
+    /// Forces a refresh (e.g. after a 401).
     pub fn force_refresh(&self) -> Result<()> {
         let mut guard = self.token.lock().unwrap();
         let refresh = guard
             .as_ref()
             .and_then(|t| t.refresh_token.clone())
-            .ok_or_else(|| anyhow!("refresh token tidak ada; jalankan `gpmfix auth login`."))?;
+            .ok_or_else(|| anyhow!("no refresh token; run `gpmfix auth login`."))?;
         let merged = self.refresh_and_store(&refresh)?;
         *guard = Some(merged);
         Ok(())

@@ -3,11 +3,11 @@ use chrono::{DateTime, SecondsFormat, Utc};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Menulis metadata video via ffmpeg (remux tanpa re-encode) ke file temporer,
-/// lalu mengganti file asli secara atomik.
+/// Writes video metadata via ffmpeg (remux without re-encoding) to a temporary file,
+/// then atomically replaces the original.
 ///
-/// `creation_time` ditulis dalam UTC ISO 8601 (`...Z`); `gps` ditulis sebagai
-/// atom lokasi ISO 6709 (`+lat+lon/`) bila ada.
+/// `creation_time` is written as UTC ISO 8601 (`...Z`); `gps` is written as an
+/// ISO 6709 `location` atom (`+lat+lon/`) when present.
 pub fn write(
     path: &Path,
     creation_time: DateTime<Utc>,
@@ -40,17 +40,17 @@ pub fn write(
 
     let out = cmd
         .output()
-        .map_err(|e| anyhow::anyhow!("gagal menjalankan ffmpeg: {e}"))?;
+        .map_err(|e| anyhow::anyhow!("failed to run ffmpeg: {e}"))?;
 
     if !out.status.success() {
         let _ = std::fs::remove_file(&tmp);
         let stderr = String::from_utf8_lossy(&out.stderr);
-        bail!("ffmpeg gagal pada {}: {}", path.display(), stderr.trim());
+        bail!("ffmpeg failed on {}: {}", path.display(), stderr.trim());
     }
 
     std::fs::rename(&tmp, path).with_context(|| {
         format!(
-            "gagal mengganti file asli dengan hasil remux: {}",
+            "failed to replace the original with the remuxed result: {}",
             path.display()
         )
     })?;
@@ -62,10 +62,10 @@ fn temp_path(path: &Path) -> Result<PathBuf> {
     let stem = path
         .file_stem()
         .and_then(|s| s.to_str())
-        .context("nama file tidak valid")?;
+        .context("invalid file name")?;
     let ext = path
         .extension()
         .and_then(|s| s.to_str())
-        .context("ekstensi file tidak valid (ffmpeg butuh ekstensi container)")?;
+        .context("invalid file extension (ffmpeg needs a container extension)")?;
     Ok(parent.join(format!(".{stem}.gpmfix-tmp.{ext}")))
 }

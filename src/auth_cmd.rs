@@ -23,19 +23,16 @@ pub fn run(args: AuthArgs) -> Result<i32> {
             let state = OAuth::new_state();
             let url = oauth.build_auth_url(&redirect_uri, &pkce, &state, force);
 
-            println!("Membuka browser untuk login Google Photos...");
-            println!("Jika tidak terbuka otomatis, buka URL ini:\n\n{url}\n");
+            println!("Opening the browser for Google Photos login...");
+            println!("If it does not open automatically, open this URL:\n\n{url}\n");
             if webbrowser::open(&url).is_err() {
-                eprintln!("(peringatan: gagal membuka browser otomatis)");
+                eprintln!("(warning: failed to open the browser automatically)");
             }
 
             let code = server.wait_for_code(&state)?;
             let token = oauth.exchange_code(&code, &redirect_uri, &pkce.verifier)?;
             authstore::save_token(&paths.token, &token)?;
-            println!(
-                "Login berhasil. Token disimpan di {}",
-                paths.token.display()
-            );
+            println!("Login successful. Token saved to {}", paths.token.display());
             Ok(0)
         }
         AuthCommand::Status => match authstore::load_token(&paths.token)? {
@@ -43,31 +40,28 @@ pub fn run(args: AuthArgs) -> Result<i32> {
                 let now = chrono::Utc::now().timestamp();
                 println!("Token   : {}", paths.token.display());
                 println!("Scope   : {}", token.scope);
-                println!(
-                    "Akses   : kedaluwarsa dalam {} detik",
-                    token.expires_at - now
-                );
+                println!("Access  : expires in {} seconds", token.expires_at - now);
                 println!(
                     "Refresh : {}",
                     if token.refresh_token.is_some() {
-                        "ada"
+                        "present"
                     } else {
-                        "tidak ada"
+                        "missing"
                     }
                 );
                 Ok(0)
             }
             None => {
-                println!("Belum login. Jalankan `gpmfix auth login`.");
+                println!("Not logged in. Run `gpmfix auth login`.");
                 Ok(1)
             }
         },
         AuthCommand::Logout => {
             if paths.token.is_file() {
                 std::fs::remove_file(&paths.token)?;
-                println!("Token dihapus: {}", paths.token.display());
+                println!("Token deleted: {}", paths.token.display());
             } else {
-                println!("Tidak ada token untuk dihapus.");
+                println!("No token to delete.");
             }
             Ok(0)
         }
