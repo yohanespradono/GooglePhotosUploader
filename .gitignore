@@ -1,0 +1,20 @@
+# Rust
+/target
+
+# Generated artifacts
+*.tmp
+
+# gpmfix runtime artifacts
+.gpmfix-upload-state.json
+**/.gpmfix-upload-state.json
+_gpmfix_backup_*/
+**/_gpmfix_backup_*/
+
+# Personal media / Google Takeout data — NEVER commit these
+# (rename/add your own media folder here if it lives inside the repo)
+/Foto dari 2016/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
